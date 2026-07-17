@@ -23,6 +23,15 @@
     abs: '腹',
   };
   const VIEW_TITLES = { today: '今日训练', split: '分部位训练', stats: '训练统计' };
+  // Each body part gets its own vivid gradient so the UI reads as colorful.
+  const PART_COLORS = {
+    chest: ['#ff6b6b', '#ff9e6d'], // warm coral
+    shoulder: ['#feca57', '#ff9f43'], // amber
+    legs: ['#54a0ff', '#5f27cd'], // blue → violet
+    back: ['#1dd1a1', '#10ac84'], // teal
+    abs: ['#ee5a9e', '#c44dff'], // pink → purple
+  };
+  const PART_EMOJI = { chest: '🏋️', shoulder: '🤸', legs: '🦵', back: '🔙', abs: '🔥' };
   const TARGET_SETS = 4; // default target sets per exercise
   const OVERLOAD_SETS = 2; // extra sets that don't affect completion
 
@@ -189,11 +198,73 @@
     quick.hidden = view !== 'split';
     if (view === 'split') renderQuickButtons();
 
+    // Theme the whole app with the active part's gradient in split view.
+    applyTheme(view === 'split' ? activePart : null);
+
     const root = document.getElementById('view-root');
     root.innerHTML = '';
     if (view === 'today') renderOverview(root);
     else if (view === 'split') renderPart(root);
     else renderStats(root);
+    // Stagger children in on each (re)render for a lively feel.
+    animateIn(root);
+  }
+
+  // Push the active part's colors into CSS custom properties.
+  function applyTheme(part) {
+    const el = document.querySelector('.app');
+    if (!el) return;
+    const c = PART_COLORS[part] || ['#7c5cff', '#4dd4ff'];
+    el.style.setProperty('--c1', c[0]);
+    el.style.setProperty('--c2', c[1]);
+  }
+
+  // Add a staggered entrance animation to direct children of a container.
+  function animateIn(root) {
+    const kids = Array.from(root.children);
+    kids.forEach((el, i) => {
+      el.classList.add('rise');
+      el.style.animationDelay = Math.min(i * 45, 400) + 'ms';
+      el.addEventListener(
+        'animationend',
+        () => {
+          el.classList.remove('rise');
+          el.style.animationDelay = '';
+        },
+        { once: true }
+      );
+    });
+  }
+
+  // Spawn a short-lived particle burst from an element's center. Particles
+  // live in a fixed, pointer-transparent overlay so a re-render can't clip them.
+  function burst(anchor) {
+    if (typeof anchor.getBoundingClientRect !== 'function') return;
+    const rect = anchor.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let layer = document.getElementById('fx-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'fx-layer';
+      document.body.appendChild(layer);
+    }
+    const colors = (PART_COLORS[activePart] || ['#7c5cff', '#4dd4ff']).concat(['#fff', '#feca57']);
+    const N = 14;
+    for (let i = 0; i < N; i++) {
+      const p = document.createElement('span');
+      p.className = 'fx-dot';
+      const ang = (Math.PI * 2 * i) / N + Math.random() * 0.5;
+      const dist = 36 + Math.random() * 46;
+      p.style.left = cx + 'px';
+      p.style.top = cy + 'px';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+      p.style.setProperty('--s', (0.6 + Math.random() * 0.8).toFixed(2));
+      layer.appendChild(p);
+      p.addEventListener('animationend', () => p.remove(), { once: true });
+    }
   }
 
   function renderQuickButtons() {
@@ -226,15 +297,19 @@
     PARTS.forEach((p) => {
       const s = partStats(p);
       const count = (data.exercises[p] || []).length;
+      const c = PART_COLORS[p];
       const card = document.createElement('button');
       card.className = 'part-card';
+      card.style.setProperty('--c1', c[0]);
+      card.style.setProperty('--c2', c[1]);
+      if (s.pct === 100 && s.total > 0) card.classList.add('done');
       card.onclick = () => {
         view = 'split';
         activePart = p;
         render();
       };
       card.innerHTML = `
-        <div class="part-name">${PART_LABELS[p]} <span class="muted">${count} 个动作</span></div>
+        <div class="part-name"><span class="part-emoji">${PART_EMOJI[p]}</span>${PART_LABELS[p]} <span class="muted">${count} 个动作</span></div>
         <div class="bar"><span style="width:${s.pct}%"></span></div>
         <div class="part-pct">${s.pct}%</div>`;
       root.appendChild(card);
@@ -379,7 +454,10 @@
       check.setAttribute('aria-label', s.done ? '已完成' : '标记完成');
       check.onclick = () => {
         s.done = !s.done;
-        if (s.done) saveTemplate(ex);
+        if (s.done) {
+          saveTemplate(ex);
+          burst(check); // celebratory particle pop on completion
+        }
         persist();
         render();
       };
