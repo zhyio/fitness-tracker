@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1116" />
+  <meta name="description" content="极简本地优先的健身打卡计划 PWA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>健身计划</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top status bar -->
+    <header class="topbar">
+      <h1 id="topbar-title">今日训练</h1>
+      <div class="sync-status" id="sync-status">本地</div>
+    </header>
+
+    <!-- Main scroll area; each view renders here -->
+    <main class="content" id="view-root"></main>
+
+    <!-- Right-side quick muscle-group switcher (split view only) -->
+    <nav class="quick-parts" id="quick-parts" hidden aria-label="部位快速切换"></nav>
+
+    <!-- Bottom navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="today">
+        <span class="nav-ico">📋</span>今日
+      </button>
+      <button class="nav-btn" data-view="split">
+        <span class="nav-ico">💪</span>分部位
+      </button>
+      <button class="nav-btn" data-view="stats">
+        <span class="nav-ico">📊</span>统计
+      </button>
+    </nav>
+  </div>
+
+  <script src="assets/store.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

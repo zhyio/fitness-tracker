@@ -1,0 +1,10 @@
+{
+  "name": "fitness-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "极简本地优先的健身打卡计划 PWA",
+  "scripts": {
+    "test": "node tests/run.js",
+    "serve": "python3 -m http.server 5179 --bind 127.0.0.1"
+  }
+}
